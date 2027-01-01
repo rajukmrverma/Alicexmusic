@@ -9,7 +9,7 @@ from pyrogram.types import (
     BotCommandScopeDefault,
 )
 
-from bot import fun, general, moderation, music, protect  # noqa: F401  (import se handlers register hote hain)
+from bot import fun, games, general, moderation, music, protect  # noqa: F401  (import se handlers register hote hain)
 from bot.clients import app, assistant, call
 from bot.config import BOT_NAME
 from bot.texts import COMMANDS

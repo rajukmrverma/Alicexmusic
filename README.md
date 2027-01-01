@@ -17,7 +17,6 @@ Dockerfile
 .env.example
 README.md
 .gitignore
-.dockerignore
 bot/  (is folder mein 11 python files)
 ```
 
@@ -63,14 +62,10 @@ Variable daalne ke baad Railway khud redeploy karega.
 
 ---
 
-## Step 4: BotFather mein do settings
+## Step 4: BotFather mein ek setting
 
-BotFather kholo, apne bot ko chuno, aur ye do kaam karo:
-
-1. `/setjoingroups` bhejo, bot chuno aur **Enable** karo. Isse bot group mein add ho paayega.
-2. `/setprivacy` bhejo, bot chuno aur **Disable** karo. Isse bot group ke saare messages dekh paata hai. Links, stickers aur gaali wale filters isi par chalte hain.
-
-Privacy badalne ke baad bot ko group se hatakar dobara add karo, tab ye lagu hoga.
+BotFather kholo, `/setjoingroups` bhejo, bot chuno aur **Enable** karo.
+Isse bot group mein add ho paayega.
 
 ---
 
@@ -122,7 +117,6 @@ Koi step fail ho to neeche "Problem aur fix" dekho, ya Railway logs bhejo.
 | Build fail, `tgcrypto` / `gcc` error | Dockerfile mein `build-essential` hona chahiye (latest Dockerfile use karo) |
 | Welcome card nahi aaya | Bot admin hai? Logs mein "started" dikha? |
 | Bot ne message delete nahi kiya | Bot ko "Delete messages" ki admin right do |
-| Link ya gaali delete nahi ho rahi | BotFather mein `/setprivacy` ko **Disable** karo, phir bot ko group se hatakar dobara add karo |
 | `/promote` kaam nahi kar raha | Bot ko "Add new admins" right do |
 | Restart ke baad warnings/approved list gayi | Railway mein Volume add karo, DATA_DIR=/data rakho (neeche dekho) |
 
@@ -158,15 +152,29 @@ par file reset ho sakti hai. Isse bachne ke liye:
 
 ## Features ki list
 
-- **Music:** /play, /playforce, /pause, /resume, /skip, /stop (ya /end), /queue, /loop, /shuffle, /song
-- **Admin:** /ban, /tban, /unban, /kick, /mute, /tmute, /unmute, /promote (ya /addadmin), /demote, /purge, /del, /warn, /unwarn, /warnings, /approve, /unapprove, /approved, /auth, /unauth, /authusers
-- **Protection:** /lock links|stickers, /unlock, /locks, /abuse on|off, /autoaccept on|off, /acceptall, /setrules, /rules, /clearrules
-- **Fun:** /tagall, /stoptag, /praise, /roast, /react, /superreact, /tts, /font
-- **Tools:** /start, /help, /ping, /stats, /id, /info, /feedback
+Ye sab commands bot ke `/help` board mein bhi milte hain (category aur module ke hisaab se).
 
-**Abhi nahi hai** (agle round mein): /vplay (video), /playrtmps, channel play (/cplay), /seek, /speed, /zombies, /clearzombies, /ttt, /rps, /leaderboard, /story, /tgm, /post, /graph, /tr, /lang.
+- **Music:** /play, /playforce, /pause, /resume, /skip, /stop (ya /end), /queue, /loop, /shuffle, /song, /auth, /unauth, /authusers
+- **Moderation:** /ban, /tban, /unban, /banme, /kick, /kickme, /mute, /tmute, /unmute, /purge, /del, /promote, /addadmin, /demote, /pin, /unpin, /warn, /unwarn, /warnings, /welcome, /setwelcome, /nightmode, /zombies, /clearzombies
+- **Protection:** /lock, /unlock, /locks, /abuse, /autoaccept, /blacklist, /addblacklist, /unblacklist, /addblsticker, /unblsticker, /approve, /unapprove, /approved, /acceptall
+- **Games:** /ttt, /rps, /tod, /leaderboard
+- **Tools:** /tts, /font, /givelink, /groupinfo, /info, /id, /feedback, /version, /tagall, /stoptag, /praise, /roast, /react, /superreact, /rules, /setrules, /clearrules, /ping, /stats
+- **Guide:** /start, /help (ya `/help ban` jaisa command naam)
+- **Owner:** /broadcast
 
----
+### Board ka look (reference jaisa)
+
+- Group mein add hote hi **THANKS FOR ADDING ME!** card aata hai (SUPPORT, UPDATES, COMMANDS AND HELP buttons ke saath).
+- Private `/start` par **WELCOME** card aata hai, neeche ADD ME IN GROUP, REPORT BUG, SUGGEST buttons.
+- `/help` par categories (MODERATION, MUSIC, GAMES, TOOLS AND AI, GUIDE, SUDO) aati hain. Category se module aur module se command table.
+- `/play` par **FETCHING** aur **BUFFERING** ka progress bar dikhta hai, phir **NOW PLAYING** card pause, skip, stop, loop buttons ke saath.
+- Voice chat start hone par **VOICE CHAT LIVE** card aata hai.
+
+### Abhi nahi hai
+
+- Anti-nuke, audio FX (/bass, /speed, /echo, /robot, /radio, /seek), video play (/vplay), channel play (/cplay), /story, /tgm, /post, /graph, /tr, /lang, /settings, /playmode, /autodelete
+- Button ke rang (red/green/blue): ye Pyrogram 2.0.106 library mein support nahi hote. Button labels aur emoji se same feel diya gaya hai.
+- Exact table image: reference ki table text blocks se banai gayi hai.
 
 ## Files ka kaam
 
@@ -178,4 +186,6 @@ par file reset ho sakti hai. Isse bachne ke liye:
 - `bot/protect.py`: links/stickers lock, gaali filter, join requests
 - `bot/general.py`: /start, help buttons, welcome card, tools
 - `bot/fun.py`: tagall, praise, roast, reactions
-- `bot/texts.py`: command list aur help text (yahan se naye command ka text badal sakte ho)
+- `bot/texts.py`: board ka data (categories, modules, command tables). Naya command yahin add karo
+- `bot/ui.py`: welcome card, help board, progress bar, now playing card ke builders
+- `bot/games.py`: tic-tac-toe, rock-paper-scissors, truth or dare, leaderboard
