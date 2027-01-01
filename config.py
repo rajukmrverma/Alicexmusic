@@ -8,6 +8,12 @@ def _get(name: str, default: str = "") -> str:
     return os.getenv(name, default).strip()
 
 
+# Ye variables nahi hue to bot start hone se pehle hi saaf message dikhe (Railway logs mein).
+_REQUIRED = ("BOT_TOKEN", "API_ID", "API_HASH")
+_missing = [name for name in _REQUIRED if not _get(name)]
+if _missing:
+    raise SystemExit("Railway > Variables mein ye set karo: " + ", ".join(_missing))
+
 BOT_NAME = _get("BOT_NAME", "Music Bot")
 BOT_TOKEN = _get("BOT_TOKEN")
 API_ID = int(_get("API_ID", "0") or 0)

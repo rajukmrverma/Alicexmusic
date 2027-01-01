@@ -9,9 +9,8 @@ from dataclasses import dataclass
 
 from pyrogram import enums, filters
 from pyrogram.errors import RPCError, UserAlreadyParticipant, UserNotParticipant
-from pytgcalls import filters as call_filters
-from pytgcalls.exceptions import NoActiveGroupCall, NoAudioSourceFound
-from pytgcalls.types import AudioQuality, MediaStream, StreamEnded
+from pytgcalls.exceptions import AlreadyJoinedError
+from pytgcalls.types.input_stream import AudioPiped
 from yt_dlp import YoutubeDL
 
 from .clients import app, assistant, call
@@ -83,7 +82,8 @@ def lookup(query: str) -> dict:
     }
 
 
-def stream_info(url: str) -> dict:
+def stream_url(url: str) -> str:
+    """Play ke time par direct audio URL nikalta hai (YouTube ke links kuch der mein expire ho jaate hain)."""
     with YoutubeDL(_opts()) as ydl:
         info = ydl.extract_info(url, download=False)
     if info.get("entries"):
@@ -93,7 +93,7 @@ def stream_info(url: str) -> dict:
         media = info["requested_formats"][0]["url"]
     if not media:
         raise ValueError("no audio url")
-    return {"url": media, "headers": info.get("http_headers") or {}}
+    return media
 
 
 def download_audio(url: str) -> tuple[str, str]:
@@ -145,9 +145,10 @@ async def ensure_assistant(chat_id: int) -> bool:
 def friendly_error(exc: Exception, title: str) -> str:
     """Raw link ya technical error ki jagah saaf Hinglish message."""
     text = str(exc).lower()
-    if isinstance(exc, NoActiveGroupCall):
+    kind = type(exc).__name__  # pytgcalls ke exception ka naam (import ki zaroorat nahi)
+    if kind == "NoActiveGroupCall":
         return "❌ Voice chat chalu nahi hai. Group mein pehle Voice Chat start karo, phir /play karo."
-    if isinstance(exc, NoAudioSourceFound):
+    if kind == "NoAudioSourceFound":
         return f"❌ <b>{esc(title)}</b> ka audio nahi mila. Dusra gaana try karo."
     if "confirm you" in text or "not a bot" in text:
         return "❌ YouTube ne bot-check laga diya hai. Owner ko YOUTUBE_COOKIES variable set karna hoga (README dekho)."
@@ -155,14 +156,12 @@ def friendly_error(exc: Exception, title: str) -> str:
 
 
 async def _start_stream(chat_id: int, track: Track) -> None:
-    info = await asyncio.to_thread(stream_info, track.url)
-    stream = MediaStream(
-        info["url"],
-        audio_parameters=AudioQuality.HIGH,
-        video_flags=MediaStream.Flags.IGNORE,
-        headers=info["headers"] or None,
-    )
-    await call.play(chat_id, stream)
+    media = await asyncio.to_thread(stream_url, track.url)
+    stream = AudioPiped(media)
+    try:
+        await call.join_group_call(chat_id, stream)
+    except AlreadyJoinedError:
+        await call.change_stream(chat_id, stream)
 
 
 async def _advance(chat_id: int, drop_current: bool) -> None:
@@ -178,7 +177,7 @@ async def _advance(chat_id: int, drop_current: bool) -> None:
             LOG.warning("play failed for %s: %s", track.title, exc)
             st.tracks.popleft()
             await app.send_message(chat_id, friendly_error(exc, track.title), parse_mode=HTML)
-            if isinstance(exc, NoActiveGroupCall):
+            if type(exc).__name__ == "NoActiveGroupCall":
                 st.tracks.clear()
             continue
         st.playing, st.paused, st.started_at = True, False, time.time()
@@ -192,7 +191,7 @@ async def _advance(chat_id: int, drop_current: bool) -> None:
         return
     st.playing, st.paused, st.loop = False, False, 0
     try:
-        await call.leave_call(chat_id)
+        await call.leave_group_call(chat_id)
     except Exception:
         pass
     await app.send_message(chat_id, "✅ Queue khatam. Voice chat se bahar aa gaya.")
@@ -200,8 +199,8 @@ async def _advance(chat_id: int, drop_current: bool) -> None:
 
 if call is not None:
 
-    @call.on_update(call_filters.stream_end())
-    async def _on_stream_end(_, update: StreamEnded):
+    @call.on_stream_end()
+    async def _on_stream_end(_, update):
         st = state(update.chat_id)
         if not st.playing or time.time() - st.started_at < 3:
             return  # purane stream ka spurious end event ignore karo
@@ -281,7 +280,7 @@ async def pause_cmd(_, m):
     st = state(m.chat.id)
     if not st.playing or st.paused:
         return await reply(m, "Abhi kuch pause karne ke liye nahi chal raha.")
-    await call.pause(m.chat.id)
+    await call.pause_stream(m.chat.id)
     st.paused = True
     await reply(m, "⏸ Pause kar diya.")
 
@@ -293,7 +292,7 @@ async def resume_cmd(_, m):
     st = state(m.chat.id)
     if not st.paused:
         return await reply(m, "Gaana pause nahi hai.")
-    await call.resume(m.chat.id)
+    await call.resume_stream(m.chat.id)
     st.paused = False
     await reply(m, "▶️ Wapas chalu kar diya.")
 
@@ -317,7 +316,7 @@ async def stop_cmd(_, m):
     st.tracks.clear()
     st.playing, st.paused, st.loop = False, False, 0
     try:
-        await call.leave_call(m.chat.id)
+        await call.leave_group_call(m.chat.id)
     except Exception:
         pass
     await reply(m, "⏹ Band kar diya aur queue khaali kar di.")

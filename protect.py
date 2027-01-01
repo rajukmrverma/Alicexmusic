@@ -6,7 +6,6 @@ from . import store
 from .clients import app
 from .helpers import (
     command_args,
-    esc,
     has_bad_word,
     has_link,
     is_approved,
