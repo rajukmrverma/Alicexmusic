@@ -1,1 +1,1 @@
-# music bot package
+"""Music bot package."""
