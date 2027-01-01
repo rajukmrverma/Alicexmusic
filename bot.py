@@ -87,6 +87,11 @@ async def on_stream_end(client, update):
     await play_next(update.chat_id)
 
 
+@app.on_message(group=-1)
+async def debug_all(_, message: Message):
+    print(f"GOT MESSAGE chat={message.chat.id} text={message.text}", flush=True)
+
+
 @app.on_message(filters.command("ping"))
 async def ping(_, message: Message):
     await message.reply_text("pong")
@@ -181,7 +186,7 @@ async def main():
     await app.start()
     await assistant.start()
     await calls.start()
-    print("Music bot started")
+    print("Music bot started", flush=True)
     await idle()
     await app.stop()
     await assistant.stop()
