@@ -114,6 +114,7 @@ Koi step fail ho to neeche "Problem aur fix" dekho, ya Railway logs bhejo.
 | "Voice chat chalu nahi hai" | Group mein Voice Chat start karo |
 | "STRING_SESSION set nahi hai" | Railway Variables mein STRING_SESSION daalo |
 | "/" menu mein commands nahi dikh rahe | Redeploy karo, 1-2 minute wait karo, bot ko group se remove karke dobara add karo |
+| Build fail, `tgcrypto` / `gcc` error | Dockerfile mein `build-essential` hona chahiye (latest Dockerfile use karo) |
 | Welcome card nahi aaya | Bot admin hai? Logs mein "started" dikha? |
 | Bot ne message delete nahi kiya | Bot ko "Delete messages" ki admin right do |
 | `/promote` kaam nahi kar raha | Bot ko "Add new admins" right do |
